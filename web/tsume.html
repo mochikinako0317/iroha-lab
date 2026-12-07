@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>いろは詰め</title>
+<style>
+/* VOICE quiet, exact; IDEA a printer's type case: the pangram is set, a few slugs are missing;
+   PICTURE the loose type pieces and the empty composing sticks; COLOUR 藍 ink on steel paper, 朱 for proofing, 緑青 for done;
+   TYPE mincho for kana, gothic for UI; LAYOUT one column, puzzle first */
+:root {
+  --paper: #e8ebee; --sheet: #f7f8f9; --ink: #1f2a44; --ink-soft: #5d6679; --lead: #c9ced6; --slot: #d6dae0;
+  --shu: #c23b22; --rokusho: #2f6f62;
+  --mincho: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  --gothic: "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --paper: #161b26; --sheet: #1d2331; --ink: #e3e7ef; --ink-soft: #9aa3b5; --lead: #3a4256; --slot: #252c3c; --shu: #ff7a5c; --rokusho: #6cc3ae; } }
+:root[data-theme=dark] { --paper: #161b26; --sheet: #1d2331; --ink: #e3e7ef; --ink-soft: #9aa3b5; --lead: #3a4256; --slot: #252c3c; --shu: #ff7a5c; --rokusho: #6cc3ae; }
+* { box-sizing: border-box; min-width: 0; }
+html { background: var(--paper); color: var(--ink); font: 16px/1.7 var(--gothic); }
+body { margin: 0; }
+main { max-width: 640px; margin: 0 auto; padding: 24px 18px 56px; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+h1 { font: 600 1.5rem var(--mincho); letter-spacing: .3em; margin: 0; }
+.levels { display: flex; gap: 4px; }
+.levels button, .nav button, .act button { font: inherit; font-size: .9rem; color: var(--ink); background: none; border: 1px solid var(--lead); border-radius: 3px; padding: 6px 12px; min-height: 40px; cursor: pointer; }
+.levels button[aria-pressed=true] { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.nav { display: flex; align-items: center; gap: 8px; margin: 14px 0 4px; color: var(--ink-soft); font-size: .9rem; }
+.nav .no { flex: 1; }
+.shown { font-family: var(--mincho); color: var(--ink-soft); font-size: .95rem; line-height: 1.9; margin: 10px 0 18px; }
+.shown span { white-space: nowrap; margin-right: .9em; }
+.sticks { display: grid; gap: 10px; margin: 0 0 22px; }
+.stick { display: flex; gap: 6px; padding: 6px; border-radius: 4px; cursor: pointer; width: max-content; max-width: 100%; }
+.stick.active { box-shadow: inset 0 0 0 1px var(--ink-soft); }
+.stick.right .box { color: var(--rokusho); box-shadow: inset 0 0 0 2px var(--rokusho); }
+.box { width: 48px; height: 48px; display: grid; place-items: center; font: 1.6rem var(--mincho); background: var(--sheet); border-radius: 3px; box-shadow: inset 0 0 0 1px var(--lead); }
+.box.hint { color: var(--ink-soft); }
+.tiles { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px; background: var(--sheet); border-radius: 6px; box-shadow: inset 0 0 0 1px var(--slot); min-height: 72px; }
+.tile { width: 48px; height: 48px; font: 1.55rem var(--mincho); border: 0; border-radius: 3px; background: var(--ink); color: var(--sheet); cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0,0,0,.28); }
+.tile[disabled] { background: none; color: var(--ink-soft); opacity: .35; box-shadow: inset 0 0 0 1px var(--lead); cursor: default; }
+.msg { min-height: 1.7em; margin: 16px 0 6px; font-size: 1.05rem; }
+.msg.ok { color: var(--rokusho); font-weight: 600; }
+.msg.ng { color: var(--shu); }
+.reveal { font-family: var(--mincho); font-size: 1.25rem; margin: 4px 0 0; }
+.reveal ruby rt { font-size: .55em; color: var(--ink-soft); }
+.act { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+footer { margin-top: 36px; color: var(--ink-soft); font-size: .85rem; }
+footer a { color: inherit; }
+@media (max-width: 420px) { .box, .tile { width: 42px; height: 42px; font-size: 1.4rem; } }
+@media (prefers-reduced-motion: no-preference) { .stick.shake { animation: shake .3s; } @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>いろは詰め</h1>
+    <div class="levels" id="levels" role="group" aria-label="むずかしさ"></div>
+  </header>
+  <div class="nav"><span class="no" id="no"></span><button id="prev" aria-label="前の問題">前</button><button id="today">今日</button><button id="next" aria-label="次の問題">次</button></div>
+  <p class="shown" id="shown" aria-label="すでに使われた言葉"></p>
+  <div class="sticks" id="sticks"></div>
+  <div class="tiles" id="tiles" aria-label="のこりのかな"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <p class="reveal" id="reveal"></p>
+  <div class="act"><button id="undo">一字もどす</button><button id="hint">一字教えて</button><button id="clear">やりなおす</button><button id="give">答えを見る</button></div>
+  <footer>四十六字を一度ずつ使う文から、いくつかの言葉が抜けています。残った字を、枠の長さの言葉に分けてください。答えはひとつだけです。濁点・小書きは清音で表します。辞書: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict</a>（EDRDG, CC BY-SA 4.0）</footer>
+</main>
+<script>/*DATA*/</script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const EPOCH = new Date(2026, 11, 7);
+  const todayIndex = n => { const d = new Date(); const days = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5); return ((days % n) + n) % n; };
+  const store = { get(k, v) { try { return JSON.parse(localStorage.getItem('tsume-' + k)) ?? v; } catch (e) { return v; } }, set(k, v) { try { localStorage.setItem('tsume-' + k, JSON.stringify(v)); } catch (e) { /* ignore */ } } };
+  let level = store.get('level', 0), idx = {}, P, rows, active, solved, used;
+
+  DATA.levels.forEach((name, i) => { const b = document.createElement('button'); b.textContent = name; b.addEventListener('click', () => { level = i; store.set('level', i); load(); }); $('levels').appendChild(b); });
+
+  function load() {
+    const list = DATA.puzzles[level];
+    if (idx[level] === undefined) idx[level] = todayIndex(list.length);
+    P = list[idx[level]];
+    [...$('levels').children].forEach((b, i) => b.setAttribute('aria-pressed', i === level));
+    const done = store.get('done', {});
+    $('no').textContent = `${DATA.levels[level]} ${idx[level] + 1} / ${list.length}` + (idx[level] === todayIndex(list.length) ? '（今日）' : '') + (done[level + ':' + idx[level]] ? ' 解いた' : '');
+    $('shown').innerHTML = '';
+    for (const [w, r] of P.shown) { const s = document.createElement('span'); s.textContent = w === r ? w : `${w}（${r}）`; $('shown').appendChild(s); }
+    rows = P.answer.map(a => Array.from({ length: a[2].length }, () => null)); // each cell: {tile, hint}
+    active = 0; solved = false; used = new Set();
+    const kana = P.answer.map(a => a[2]).join('').split('').sort((a, b) => 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん'.indexOf(a) - 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん'.indexOf(b));
+    $('tiles').innerHTML = '';
+    kana.forEach((c, i) => { const b = document.createElement('button'); b.className = 'tile'; b.textContent = c; b.dataset.i = i; b.addEventListener('click', () => place(i, c)); $('tiles').appendChild(b); });
+    $('msg').textContent = ''; $('msg').className = 'msg'; $('reveal').textContent = '';
+    render();
+  }
+  const tileEl = i => $('tiles').children[i];
+  function place(i, c, hint) {
+    if (solved || used.has(i)) return;
+    let r = active; if (!rows[r].includes(null)) r = rows.findIndex(x => x.includes(null)); if (r < 0) return;
+    rows[r][rows[r].indexOf(null)] = { i, c, hint: !!hint }; used.add(i); active = r;
+    if (!rows[r].includes(null)) { const nx = rows.findIndex(x => x.includes(null)); if (nx >= 0) active = nx; }
+    render(); if (rows.every(x => !x.includes(null))) check();
+  }
+  function removeAt(r, k) { const cell = rows[r][k]; if (!cell || cell.hint || solved) return; used.delete(cell.i); rows[r][k] = null; rows[r] = rows[r].filter(Boolean).concat(Array(rows[r].length - rows[r].filter(Boolean).length).fill(null)); }
+  function render() {
+    $('sticks').innerHTML = '';
+    rows.forEach((row, r) => {
+      const d = document.createElement('div'); d.className = 'stick' + (r === active && !solved ? ' active' : '');
+      d.setAttribute('role', 'button'); d.tabIndex = 0; d.setAttribute('aria-label', `${row.length}字の言葉`);
+      row.forEach((cell, k) => { const b = document.createElement('span'); b.className = 'box' + (cell && cell.hint ? ' hint' : ''); b.textContent = cell ? cell.c : ''; b.addEventListener('click', e => { e.stopPropagation(); if (cell) { removeAt(r, k); $('msg').textContent = ''; $('msg').className = 'msg'; } active = r; render(); }); d.appendChild(b); });
+      d.addEventListener('click', () => { active = r; render(); });
+      d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { active = r; render(); } });
+      $('sticks').appendChild(d);
+    });
+    [...$('tiles').children].forEach((b, i) => b.disabled = used.has(i) || solved);
+  }
+  function check() {
+    const want = P.answer.map(a => a[2]); const got = rows.map(r => r.map(c => c.c).join(''));
+    const left = want.slice(); const right = got.map(g => { const j = left.indexOf(g); if (j >= 0) { left.splice(j, 1); return true; } return false; });
+    if (right.every(Boolean)) {
+      solved = true; $('msg').textContent = '正解'; $('msg').className = 'msg ok'; showAnswer();
+      const done = store.get('done', {}); done[level + ':' + idx[level]] = 1; store.set('done', done);
+    } else {
+      $('msg').textContent = right.some(Boolean) ? '緑の枠は合っています。ほかの枠を組みかえてください' : 'ちがいます。枠をタップして字をもどせます';
+      $('msg').className = 'msg ng';
+    }
+    render();
+    [...$('sticks').children].forEach((d, r) => { if (right[r]) d.classList.add('right'); else if (!solved) d.classList.add('shake'); });
+  }
+  function showAnswer() {
+    $('reveal').innerHTML = '';
+    for (const [w, r] of P.answer) { const ru = document.createElement('ruby'); ru.append(w); if (w !== r) { const rt = document.createElement('rt'); rt.textContent = r; ru.appendChild(rt); } $('reveal').append(ru, '　'); }
+  }
+  $('undo').addEventListener('click', () => { for (let r = rows.length - 1; r >= 0; r--) for (let k = rows[r].length - 1; k >= 0; k--) if (rows[r][k] && !rows[r][k].hint) { removeAt(r, k); render(); return; } });
+  $('clear').addEventListener('click', () => { rows.forEach((row, r) => { for (let k = row.length - 1; k >= 0; k--) removeAt(r, k); }); $('msg').textContent = ''; $('msg').className = 'msg'; render(); });
+  $('hint').addEventListener('click', () => {
+    if (solved) return;
+    // fix the next correct kana of the longest unfinished answer (answers are sorted longest first)
+    for (let r = 0; r < rows.length; r++) {
+      const want = P.answer[r][2]; const k = rows[r].findIndex((c, j) => !c || c.c !== want[j]);
+      if (k < 0) continue;
+      for (let j = rows[r].length - 1; j >= k; j--) removeAt(r, j);
+      const ti = [...$('tiles').children].findIndex((b, i) => !used.has(i) && b.textContent === want[k]);
+      if (ti < 0) { // the needed tile sits in another row: free it
+        rows.forEach((row, rr) => row.forEach((c, j) => { if (c && !c.hint && c.c === want[k]) removeAt(rr, j); }));
+      }
+      const t2 = [...$('tiles').children].findIndex((b, i) => !used.has(i) && b.textContent === want[k]);
+      active = r; place(t2, want[k], true); return;
+    }
+  });
+  $('give').addEventListener('click', () => { solved = true; showAnswer(); $('msg').textContent = ''; render(); });
+  const step = d => { const n = DATA.puzzles[level].length; idx[level] = (idx[level] + d + n) % n; load(); };
+  $('prev').addEventListener('click', () => step(-1));
+  $('next').addEventListener('click', () => step(1));
+  $('today').addEventListener('click', () => { idx[level] = todayIndex(DATA.puzzles[level].length); load(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Backspace') { $('undo').click(); e.preventDefault(); return; }
+    const t = [...$('tiles').children].findIndex((b, i) => !used.has(i) && b.textContent === e.key);
+    if (t >= 0) place(t, e.key);
+  });
+  load();
+}
+</script>
+</body>
+</html>
