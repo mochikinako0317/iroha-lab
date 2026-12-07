@@ -1,0 +1,17 @@
+## exact vs estimate (first 30 kana, nouns+particles)
+sets 124120925169797056
+strings 1912082117831575156
+states 22780676
+seconds 35.1
+sets    1.2445e+17  ±3.9909e+14 (rel 0.32%)
+strings 1.9210e+18  ±1.0637e+16 (rel 0.55%)
+samples 100000, nonzero 100000, memo 1714865
+## estimate, 46 kana
+# nouns+particles
+sets    1.2275e+28  ±1.3038e+26 (rel 1.06%)
+strings 3.4183e+29  ±6.1165e+27 (rel 1.79%)
+samples 200000, nonzero 200000, memo 14187765
+# all POS
+sets    4.1185e+29  ±3.5340e+27 (rel 0.86%)
+strings 1.6393e+31  ±2.5250e+29 (rel 1.54%)
+samples 200000, nonzero 200000, memo 17268766

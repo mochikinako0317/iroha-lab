@@ -1,0 +1,7 @@
+.venv/
+node_modules/
+data/raw/
+*.o
+src/count
+src/estimate
+src/minwords

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>いろは歌工房</title>
+<style>
+:root {
+  --paper: #e8ebee;
+  --sheet: #f7f8f9;
+  --ink: #1f2a44;      /* 藍 */
+  --ink-soft: #5d6679;
+  --lead: #c9ced6;     /* 活字の地金 */
+  --slot: #d6dae0;
+  --shu: #c23b22;      /* 朱: 校正 */
+  --badge: #ffb19e;
+  --rokusho: #2f6f62;  /* 緑青: 続けられる */
+  --mincho: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  --gothic: "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) { --paper: #161b26; --sheet: #1d2331; --ink: #e3e7ef; --ink-soft: #9aa3b5; --lead: #3a4256; --slot: #252c3c; --shu: #ff7a5c; --rokusho: #6cc3ae; --badge: #b3261e; }
+}
+:root[data-theme=dark] { --paper: #161b26; --sheet: #1d2331; --ink: #e3e7ef; --ink-soft: #9aa3b5; --lead: #3a4256; --slot: #252c3c; --shu: #ff7a5c; --rokusho: #6cc3ae; --badge: #b3261e; }
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); font-family: var(--gothic); font-size: 16px; line-height: 1.7; }
+body { margin: 0; }
+main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; display: grid; gap: 24px 28px; grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "write" "case" "suggest" "foot"; }
+.write { grid-area: write; } aside { grid-area: case; } .suggest { grid-area: suggest; } footer { grid-area: foot; }
+@media (min-width: 900px) { main { grid-template-columns: minmax(0, 1fr) 452px; grid-template-rows: auto 1fr auto; align-items: start;
+  grid-template-areas: "write case" "suggest case" "foot foot"; } }
+
+h1 { font-family: var(--mincho); font-weight: 600; font-size: 1.5rem; letter-spacing: .3em; margin: 0 0 14px; }
+h2 { font-size: .95rem; font-weight: 600; margin: 0 0 10px; color: var(--ink-soft); }
+
+/* 原稿 */
+.poem { width: 100%; min-height: 9.5em; resize: vertical; border: 0; border-radius: 4px; padding: 18px 20px;
+  background: var(--sheet); color: var(--ink); font-family: var(--mincho); font-size: 1.55rem; line-height: 1.9; letter-spacing: .12em;
+  box-shadow: inset 0 0 0 1px var(--slot); }
+.poem:focus { outline: 2px solid var(--ink); outline-offset: 2px; }
+.poem::placeholder { color: var(--ink-soft); opacity: .6; }
+
+.status { margin: 14px 0 0; min-height: 1.7em; font-size: 1.05rem; display: flex; gap: .6em; align-items: baseline; flex-wrap: wrap; }
+.status b { font-family: var(--mincho); font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.status .msg { color: var(--ink); }
+.status.open .msg { color: var(--rokusho); }
+.status.stuck .msg, .status.dup .msg { color: var(--shu); }
+.status.done .msg { color: var(--rokusho); font-weight: 600; }
+
+/* 語のチップ */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chip { font: inherit; border: 1px solid var(--lead); background: var(--sheet); color: var(--ink); border-radius: 3px; padding: 3px 10px 4px; cursor: pointer; line-height: 1.35; text-align: left; }
+.chip:hover { border-color: var(--ink); }
+.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.chip .w { font-family: var(--mincho); font-size: 1.05rem; }
+.chip .r { display: block; font-size: .72rem; color: var(--ink-soft); }
+.chip.dead { opacity: .45; text-decoration: line-through; text-decoration-color: var(--shu); }
+
+.suggest .head { display: flex; justify-content: space-between; align-items: baseline; }
+.cover { padding: 10px 0; border-top: 1px solid var(--slot); }
+.cover:first-of-type { border-top: 0; }
+.btn { font: inherit; font-size: .9rem; background: none; border: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px 2px; }
+.btn:focus-visible { outline: 2px solid var(--ink); }
+.add-all { font-size: .82rem; color: var(--ink-soft); margin-left: 4px; }
+
+/* 活字ケース */
+.case { background: var(--sheet); border-radius: 6px; padding: 14px; box-shadow: inset 0 0 0 1px var(--slot); }
+.grid { display: grid; grid-template-columns: repeat(11, 1fr); grid-auto-flow: column; grid-template-rows: repeat(5, auto); gap: 4px; direction: rtl; }
+.cell { direction: ltr; aspect-ratio: 1; display: grid; place-items: center; position: relative; border-radius: 3px; font-family: var(--mincho); font-size: clamp(1rem, 3.6vw, 1.45rem); border: 0; padding: 0; color: var(--ink); background: none; }
+.cell.void { visibility: hidden; }
+.cell.left { background: var(--ink); color: var(--sheet); cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0,0,0,.28); }
+.cell.left:hover { filter: brightness(1.25); }
+.cell.used { color: var(--ink-soft); opacity: .4; box-shadow: inset 0 0 0 1px var(--lead); }
+.cell.dup { background: none; color: var(--shu); box-shadow: inset 0 0 0 2px var(--shu); border-radius: 50%; opacity: 1; font-weight: 600; }
+.cell.low::after { content: attr(data-n); position: absolute; right: 3px; bottom: 1px; font-family: var(--gothic); font-size: .62rem; line-height: 1; color: var(--badge); font-weight: 700; }
+.cell.zero { background: var(--shu); color: #fff; box-shadow: none; }
+.cell.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+.words { margin-top: 16px; }
+.words .head { display: flex; justify-content: space-between; align-items: baseline; }
+.words .chips { max-height: 300px; overflow: auto; }
+.empty { color: var(--ink-soft); font-size: .9rem; }
+
+footer { grid-column: 1 / -1; font-size: .85rem; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: baseline; }
+footer a { color: inherit; }
+footer select { font: inherit; color: var(--ink); background: var(--sheet); border: 1px solid var(--lead); border-radius: 3px; padding: 2px 6px; }
+@media (prefers-reduced-motion: no-preference) { .cell { transition: background-color .25s, opacity .25s; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="write">
+    <h1>いろは歌工房</h1>
+    <label for="poem" class="sr" style="position:absolute;left:-9999px">いろは歌</label>
+    <textarea id="poem" class="poem" spellcheck="false" autocomplete="off" placeholder="四十六字を、一度ずつ。"></textarea>
+    <p id="status" class="status" aria-live="polite"><b id="left">46</b><span class="msg" id="msg">字のこっています</span></p>
+  </section>
+  <section class="suggest" id="suggest" hidden>
+    <div class="head"><h2>残りを埋める例</h2><button class="btn" id="again">別の例</button></div>
+    <div id="covers"></div>
+  </section>
+  <aside>
+    <div class="case" role="group" aria-label="のこりのかな">
+      <div class="grid" id="grid"></div>
+    </div>
+    <section class="words" id="words" hidden>
+      <div class="head"><h2 id="words-title"></h2><button class="btn" id="close-words">閉じる</button></div>
+      <ul class="chips" id="word-list"></ul>
+    </section>
+  </aside>
+  <footer>
+    <label>作例 <select id="examples"><option value="">選ぶ</option></select></label>
+    <span>濁点・小書きは清音として数えます（が＝か、ゃ＝や）。漢字とーは数えません。</span>
+    <span>辞書: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict</a>（EDRDG, CC BY-SA 4.0）</span>
+  </footer>
+</main>
+<script id="worker-src" type="text/plain">/*WORKER*/</script>
+<script>/*EXAMPLES*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
