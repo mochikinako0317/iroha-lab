@@ -6,10 +6,15 @@
 2. **最少で何語**で作れるかを最適性の証明付きで求め、
 3. それを使って、**作っている途中で「もう完成できない」状態を即座に知らせる作歌支援ツール**を作った。
 
+*English summary.* Perfect kana pangrams (a modern *iroha* poem: every one of the 46 kana exactly once) from a real
+dictionary (JMdict common words). The number of such word sets is estimated at 1.23×10²⁸ (nouns + particles) and
+4.12×10²⁹ (all parts of speech) with an importance-sampling estimator validated against exact counts; the minimum is
+**9 words**, proved optimal with CP-SAT. The browser tool checks after every keystroke whether the remaining kana can
+still be covered exactly by dictionary words, and shows where it gets stuck. Details: `REPORT.md`.
+
 - 遊ぶ: `web/dist/index.html` をブラウザで開く（単一ファイル・オフライン可）
-- 公開版（非公開アーティファクト）: https://claude.ai/artifact/Cq3swo8s4eo7fo9GmieNJc
 - 詳細な結果: `REPORT.md`
-- パズル「いろは詰め」: `web/dist/tsume.html`（公開版 https://claude.ai/artifact/CrC1poKvZcfY3rq7CGii7v）
+- パズル「いろは詰め」: `web/dist/tsume.html`
 
 ## ツールでできること
 
@@ -52,4 +57,11 @@ python3 -I tools/build_lexicon.py data/raw/JMdict_e.gz data/lexicon.json   # JMd
 npm test && npm run build && npm run e2e
 ```
 
-辞書データ: JMdict（© EDRDG, CC BY-SA 4.0）。
+## 作成について
+この研究は、Claude Code（Anthropic の Claude）が自律的に設計・実装・検証しました。
+
+## ライセンス
+- コード: MIT（`LICENSE`）。
+- 辞書から作ったデータ（`data/lexicon.json`、`data/masks_*.txt`、`web/examples.json`、`web/tsume.json`、それらを含む `web/dist/`）:
+  JMdict（© Electronic Dictionary Research and Development Group）に基づき、
+  [EDRDG のライセンス](https://www.edrdg.org/edrdg/licence.html)に従って CC BY-SA 4.0 で配布します。
